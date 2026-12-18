@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кибер-Осада 3D · Astra против Carbon · Xyrendo</title>
+<meta name="description" content="Сыграйте в две версии одной 3D-игры. Разрушьте крепость, сразитесь со Стражем и снесите башню из 500 блоков.">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#65f4ff;--c:#ff82be;--line:#283348}
+body{margin:0;color:#f5f8ff;background:radial-gradient(ellipse at 10% 27%,#07243880,transparent 58%),radial-gradient(ellipse at 92% 34%,#30102399,transparent 53%),#070a12;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,92%);margin:auto;padding-bottom:54px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:74px;border-bottom:1px solid var(--line);font-size:14px}
+a{color:inherit;text-underline-offset:5px}
+a:focus-visible{outline:3px solid white;outline-offset:4px}
+.brand{font-weight:850;font-size:19px;letter-spacing:-.03em;text-decoration:none}
+.brand b{color:var(--a);margin-right:8px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(36px,6.9vw,88px);line-height:1;letter-spacing:-.055em;font-weight:900;margin:38px 0 16px}
+h1 em{color:var(--a);font-style:normal}
+p,small,footer,td{color:#c2cde1}
+.lead{font-size:clamp(16px,1.8vw,20px);max-width:780px}
+.arena{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:28px 0 20px}
+.game{--accent:var(--a);display:block;text-decoration:none;background:#0e1726;border:1px solid #244e60;border-radius:20px;overflow:hidden}
+.game:nth-child(2){--accent:var(--c);background:#191420;border-color:#60344d}
+.game:hover{border-color:var(--accent)}
+.art{position:relative;overflow:hidden;aspect-ratio:2.1}
+img{display:block;width:100%;height:100%;object-fit:cover}
+@media(prefers-reduced-motion:no-preference){img{transition:transform .35s ease}.game:hover img{transform:scale(1.05)}}
+.art b{position:absolute;left:16px;top:15px;border-radius:6px;padding:5px 10px;background:#070a12eb;color:var(--accent);font:700 13px/1.5 ui-monospace,monospace}
+.info{padding:18px 22px 22px}
+.info p{font-size:14px}
+h2{font-size:clamp(22px,2.4vw,31px);letter-spacing:-.035em;margin:4px 0 16px;line-height:1.22}
+.play{background:var(--accent);color:#09101c;font-size:18px;font-weight:800;border-radius:10px;padding:13px 18px}
+.vs{background:#0b0e18;position:absolute;top:29%;left:50%;transform:translate(-50%,-50%) rotate(-7deg);border:1px solid #5b6273;border-radius:50%;width:68px;height:68px;text-align:center;font:italic 950 24px/66px system-ui;pointer-events:none}
+.controls{font-size:15px}kbd{color:white;background:#202736;border-radius:4px;padding:2px 6px}
+.results{margin-top:42px}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:clamp(13px,1.45vw,16px)}
+td,th{text-align:left;padding:14px 8px;border-block-end:1px solid var(--line)}
+td:first-child,th:first-child{padding-left:0}
+th:nth-child(2),td:last-child{color:var(--a)}th:nth-child(3){color:var(--c)}
+footer{margin-top:25px;font-size:14px;flex-wrap:wrap}
+@media(max-width:730px){.arena{grid-template-columns:1fr}.vs{display:none}.info{padding:16px}.info p{font-size:13px}.row{gap:4px}td,th{padding:12px 4px}header{height:58px}h1{margin-top:26px}.results{margin-top:30px}}
+</style>
+<main>
+<header><a class="brand" href="https://www.youtube.com/@Xyrendo"><b>▶</b> Xyrendo</a><a href="https://github.com/mitfleg/cyber-siege-3d-ai-battle">Исходники на GitHub ↗</a></header>
+<h1>Кибер-Осада <em>3D</em></h1>
+<p class="lead">Я дал двум ИИ одни и те же три задания. Выберите игру, разбейте крепость и проверьте, как башня из 500 блоков выдержит залп из десяти снарядов.</p>
+<section class="arena" aria-label="Выберите игру">
+<a class="game" href="./astra/">
+<div class="art"><img src="astra.jpg" alt="Разрушение башни на синей арене"><b>Победитель · 3:0</b></div>
+<div class="info"><p class="row">OpenAI Codex <span>3 008 строк</span></p><h2>GPT-6.3 Astra</h2><div class="row play">Играть за Astra <span>→</span></div></div></a>
+<a class="game" href="./carbon/">
+<div class="art"><img src="carbon.jpg" alt="Цепная реакция в неоновой башне"><b>Версия Carbon</b></div>
+<div class="info"><p class="row">Google Antigravity <span>9 273 строки</span></p><h2>Gemini 4 Carbon High</h2><div class="row play">Играть за Carbon <span>→</span></div></div></a>
+<span class="vs" aria-hidden="true">VS</span></section>
+<p class="controls">Лучше играть на компьютере. Цельтесь мышью, стреляйте левой кнопкой или клавишей <kbd>Пробел</kbd>. В краш-тесте нажмите <kbd>F</kbd> для залпа.</p>
+<section class="results"><h2>Результаты трёх раундов</h2>
+<table aria-label="Время разработки по раундам и мой выбор">
+<thead><tr><th>Задание</th><th>Astra</th><th>Carbon</th><th>Мой выбор</th></tr></thead>
+<tbody><tr><td>Три крепости</td><td>23:32</td><td>29:14</td><td>Astra</td></tr>
+<tr><td>Бой со Стражем</td><td>15:19</td><td>16:08</td><td>Astra</td></tr>
+<tr><td>500 блоков</td><td>16:26</td><td>24:39</td><td>Astra</td></tr></tbody></table>
+<footer><span>Время разработки в минутах и секундах</span><a href="https://github.com/mitfleg/cyber-siege-3d-ai-battle/tree/main/prompts">Читать три промпта ↗</a></footer>
+</section>
+</main></html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кибер-Осада 3D — Тактический симулятор разрушений</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Cpolygon points='32,8 54,20 54,44 32,56 10,44 10,20' fill='none' stroke='%2300f0ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23ff2a55'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "cannon-es": "./vendor/cannon-es.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-container" aria-label="3D сцена Кибер-Осада"></div>
+
+  <!-- Экранный эффект замедления времени Bullet-Time -->
+  <div class="slowmo-vignette hidden" id="slowmo-vignette" aria-hidden="true">
+    <div class="slowmo-badge tabular" id="slowmo-badge">BULLET-TIME · 0.22×</div>
+  </div>
+
+  <!-- Верхняя панель HUD -->
+  <header class="hud-top">
+    <div class="hud-brand-levels">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <div class="brand-text">
+          <div class="brand-title">КИБЕР-ОСАДА <span>3D</span></div>
+          <div class="brand-sub">ФИЗИКА РАЗРУШЕНИЙ</div>
+        </div>
+      </div>
+
+      <nav class="level-switcher" aria-label="Выбор уровня">
+        <button type="button" class="level-btn active" data-level="0">
+          <span class="lvl-num">01</span>
+          <span class="lvl-name">Аванпост</span>
+        </button>
+        <button type="button" class="level-btn" data-level="1">
+          <span class="lvl-num">02</span>
+          <span class="lvl-name">Кристальный купол</span>
+        </button>
+        <button type="button" class="level-btn" data-level="2">
+          <span class="lvl-num">03</span>
+          <span class="lvl-name">Цитадель Реакторов</span>
+        </button>
+        <button type="button" class="level-btn level-btn-boss" data-level="3">
+          <span class="lvl-num">04</span>
+          <span class="lvl-name">Бастион Стража</span>
+        </button>
+      </nav>
+
+      <!-- Отдельная заметная кнопка режима Стресс-теста на 500 блоков -->
+      <button type="button" class="stress-mode-btn" id="btn-stress-mode" data-level="4" title="Гигантская мега-башня ровно из 500 физических блоков">
+        <span class="stress-bolt">⚡</span>
+        <span>Стресс-тест: 500 блоков</span>
+      </button>
+    </div>
+
+    <div class="hud-telemetry">
+      <div class="stat-card stat-destruction">
+        <div class="stat-header">
+          <span class="stat-label">РАЗРУШЕНИЕ</span>
+          <span class="stat-value tabular" id="stat-destruction-val">0%</span>
+        </div>
+        <div class="progress-track" title="Цель: 85% разрушения или все реакторы">
+          <div class="progress-fill" id="destruction-bar"></div>
+          <div class="progress-goal-tick" style="left: 85%"></div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-reactors">
+        <span class="stat-label" id="label-reactors-kind">РЕАКТОРЫ</span>
+        <div class="reactor-row">
+          <span class="stat-value tabular" id="stat-reactors-val">2 / 2</span>
+          <div class="reactor-pips" id="reactor-pips"></div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-shots">
+        <span class="stat-label">ВЫСТРЕЛЫ</span>
+        <span class="stat-value tabular" id="stat-shots-val">0</span>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button type="button" class="action-btn" id="btn-toggle-telemetry" title="Показать/скрыть панель телеметрии FPS (T)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+        <kbd>T</kbd>
+      </button>
+
+      <button type="button" class="action-btn" id="btn-reset-level" title="Сбросить уровень (R)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Сброс</span>
+        <kbd>R</kbd>
+      </button>
+
+      <button type="button" class="action-btn" id="btn-reset-camera" title="Вернуть ракурс камеры (C)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+        </svg>
+        <span>Ракурс</span>
+        <kbd>C</kbd>
+      </button>
+
+      <button type="button" class="action-btn active-sound" id="btn-toggle-sound" title="Вкл/Выкл звук (M)" aria-pressed="true">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+        <span id="label-sound">Звук</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Живая панель «ТЕЛЕМЕТРИЯ СТРЕСС-ТЕСТА» (tabular-nums) -->
+  <aside class="stress-telemetry-panel hidden" id="stress-telemetry-panel" aria-label="Телеметрия стресс-теста">
+    <div class="st-header">
+      <span class="st-dot"></span>
+      <span class="st-title">ТЕЛЕМЕТРИЯ СТРЕСС-ТЕСТА</span>
+    </div>
+
+    <div class="st-fps-row">
+      <div class="st-fps-main">
+        <span class="st-fps-num tabular fps-green" id="st-fps-val">60</span>
+        <span class="st-fps-unit">FPS</span>
+      </div>
+      <div class="st-frametime tabular" id="st-ms-val">16.7 мс</div>
+    </div>
+
+    <canvas id="st-fps-graph" width="248" height="40" aria-label="История FPS"></canvas>
+
+    <div class="st-metrics-grid tabular">
+      <div class="st-metric-row">
+        <span class="st-m-label">Физические тела (всего)</span>
+        <strong class="st-m-val" id="st-bodies-total">500</strong>
+      </div>
+      <div class="st-metric-row">
+        <span class="st-m-label">В движении (awake)</span>
+        <strong class="st-m-val st-awake" id="st-bodies-awake">0</strong>
+      </div>
+      <div class="st-metric-row">
+        <span class="st-m-label">Спящие (sleeping)</span>
+        <strong class="st-m-val st-sleep" id="st-bodies-sleep">500</strong>
+      </div>
+      <div class="st-metric-row st-draw-row">
+        <span class="st-m-label">Draw Calls (WebGL)</span>
+        <strong class="st-m-val st-draws" id="st-draw-calls">42</strong>
+      </div>
+    </div>
+
+    <button type="button" class="salvo10-btn" id="btn-salvo-10" title="Выпустить координированный веерный залп из 10 снарядов (F)">
+      <span>Залп ×10 (Краш-тест)</span>
+      <kbd>F</kbd>
+    </button>
+  </aside>
+
+  <!-- Панель дуэли Уровня 4: HP и щит Босса + прочность орудия игрока -->
+  <section class="boss-duel-hud hidden" id="boss-duel-hud" aria-label="Статус дуэли с Боссом">
+    <div class="duel-card boss-card">
+      <div class="duel-header">
+        <span class="duel-title"><i class="boss-skull-dot"></i>БОСС · СТРАЖ-ТУРЕЛЬ</span>
+        <span class="shield-pill tabular" id="boss-shield-badge">ЩИТ 100% [4/4]</span>
+        <span class="duel-hp-text tabular" id="boss-hp-text">1000 / 1000</span>
+      </div>
+      <div class="duel-bar-track">
+        <div class="duel-bar-fill boss-hp-fill" id="boss-hp-bar" style="width: 100%"></div>
+        <div class="duel-shield-overlay" id="boss-shield-bar" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <div class="duel-card player-card" id="player-hull-card">
+      <div class="duel-header">
+        <span class="duel-title player-title">ОРУДИЕ ИГРОКА</span>
+        <span class="duel-hp-text tabular" id="player-hp-text">100%</span>
+      </div>
+      <div class="duel-bar-track">
+        <div class="duel-bar-fill player-hp-fill" id="player-hp-bar" style="width: 100%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Динамический тактический баннер событий -->
+  <div class="event-feed" id="event-feed" aria-live="polite"></div>
+
+  <!-- Подсказка разделения кассетного снаряда -->
+  <div class="flight-hint hidden" id="cluster-flight-hint">
+    <span class="pulse-indicator"></span>
+    КАССЕТА В ПОЛЁТЕ — НАЖМИТЕ <kbd>ЛКМ</kbd> ИЛИ <kbd>ПРОБЕЛ</kbd> ДЛЯ РАЗДЕЛЕНИЯ ×3
+  </div>
+
+  <!-- Левая компактная карточка управления и легенды материалов -->
+  <aside class="hud-help" aria-label="Управление">
+    <div class="help-title">УПРАВЛЕНИЕ</div>
+    <div class="help-row"><kbd>ЛКМ</kbd> / <kbd>Пробел</kbd> <span>Залп / Кассета</span></div>
+    <div class="help-row"><kbd>F</kbd> <span>Залп ×10 (Краш)</span></div>
+    <div class="help-row"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> <span>Рельс орудия</span></div>
+    <div class="help-row"><kbd>Shift</kbd> <span>Такт. Slow-Mo</span></div>
+    <div class="help-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · <kbd>W</kbd><kbd>S</kbd> <span>Снаряд / Мощн.</span></div>
+    <div class="help-divider"></div>
+    <div class="legend-grid">
+      <span class="leg-item"><i class="dot-concrete"></i>Бетон</span>
+      <span class="leg-item"><i class="dot-metal"></i>Балки</span>
+      <span class="leg-item"><i class="dot-glass"></i>Стекло</span>
+      <span class="leg-item"><i class="dot-reactor"></i>Реактор</span>
+    </div>
+  </aside>
+
+  <!-- Нижний док вооружения, манёвра по рельсу, Slow-Mo и мощности -->
+  <footer class="hud-bottom">
+    <div class="weapons-deck" role="radiogroup" aria-label="Выбор снаряда">
+      <button type="button" class="weapon-card active" data-weapon="kinetic" data-color="cyan">
+        <div class="weapon-top">
+          <kbd class="weapon-key">1</kbd>
+          <span class="weapon-tag">БРОНЕБОЙНЫЙ</span>
+        </div>
+        <div class="weapon-name">Кинетическое ядро</div>
+        <div class="weapon-desc">Сверхтяжёлый снаряд, пробивает бетонные опоры</div>
+      </button>
+
+      <button type="button" class="weapon-card" data-weapon="cluster" data-color="amber">
+        <div class="weapon-top">
+          <kbd class="weapon-key">2</kbd>
+          <span class="weapon-tag">ПЛОЩАДНОЙ ×3</span>
+        </div>
+        <div class="weapon-name">Кассетный залп</div>
+        <div class="weapon-desc">Разделяется в полёте на 3 фугасных заряда</div>
+      </button>
+
+      <button type="button" class="weapon-card" data-weapon="grav" data-color="violet">
+        <div class="weapon-top">
+          <kbd class="weapon-key">3</kbd>
+          <span class="weapon-tag">СИНГУЛЯРНОСТЬ</span>
+        </div>
+        <div class="weapon-name">Грави-бомба</div>
+        <div class="weapon-desc">Воронка 1.2 с стягивает блоки и взрывает их</div>
+      </button>
+    </div>
+
+    <!-- Блок манёвра по дуговому рельсу и Тактического Slow-Mo -->
+    <div class="tactical-panel">
+      <div class="rail-header">
+        <span class="power-label">МАНЁВР ПО РЕЛЬСУ</span>
+      </div>
+      <div class="rail-controls">
+        <button type="button" class="rail-btn" id="btn-rail-left" title="Сместить орудие влево по дуге (A / ←)">
+          <span>◄</span>
+          <kbd>A</kbd>
+        </button>
+        <button type="button" class="rail-btn" id="btn-rail-right" title="Сместить орудие вправо по дуге (D / →)">
+          <kbd>D</kbd>
+          <span>►</span>
+        </button>
+      </div>
+
+      <button type="button" class="slowmo-cta-btn" id="btn-tactical-slowmo" title="Тактическое замедление времени (Shift)">
+        <div class="slowmo-fill" id="slowmo-charge-fill" style="width: 100%"></div>
+        <div class="slowmo-btn-content">
+          <span id="slowmo-btn-label">ТАКТ. SLOW-MO</span>
+          <kbd>SHIFT</kbd>
+        </div>
+      </button>
+    </div>
+
+    <div class="power-panel">
+      <div class="power-header">
+        <span class="power-label">МОЩНОСТЬ ЗАЛПА</span>
+        <span class="power-readout tabular">
+          <strong id="power-percent">82%</strong>
+          <small id="power-velocity">47 м/с</small>
+        </span>
+      </div>
+      <div class="power-controls">
+        <button type="button" class="pwr-step-btn" id="btn-power-down" aria-label="Уменьшить мощность">−</button>
+        <input type="range" id="power-slider" min="40" max="100" value="82" step="1" aria-label="Мощность залпа" />
+        <button type="button" class="pwr-step-btn" id="btn-power-up" aria-label="Увеличить мощность">+</button>
+      </div>
+      <button type="button" class="fire-cta-btn" id="btn-fire-now" title="Произвести выстрел (Пробел)">
+        <span>ОГОНЬ</span>
+        <kbd>ПРОБЕЛ</kbd>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Финальный экран победы или поражения -->
+  <div class="victory-overlay hidden" id="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="victory-modal" id="victory-modal-card">
+      <div class="victory-kicker" id="victory-reason">ВСЕ РЕАКТОРЫ УНИЧТОЖЕНЫ</div>
+      <h2 class="victory-title" id="victory-title">СЕКТОР ЗАЧИЩЕН</h2>
+      <p class="victory-subtitle" id="victory-level-name">Уровень 1 · «Аванпост»</p>
+
+      <div class="victory-stats">
+        <div class="v-stat">
+          <span class="v-stat-label">РАЗРУШЕНИЕ</span>
+          <span class="v-stat-val tabular" id="v-stat-destruction">92%</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-stat-label" id="v-label-reactors">РЕАКТОРЫ</span>
+          <span class="v-stat-val tabular" id="v-stat-reactors">2 / 2</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-stat-label">ВЫСТРЕЛОВ</span>
+          <span class="v-stat-val tabular" id="v-stat-shots">3</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-stat-label">РАНГ ОСАДЫ</span>
+          <span class="v-stat-val rank-badge" id="v-stat-rank">S</span>
+        </div>
+      </div>
+
+      <div class="victory-actions">
+        <button type="button" class="v-btn v-btn-primary" id="btn-next-level">
+          Следующий уровень →
+        </button>
+        <div class="victory-sub-actions">
+          <button type="button" class="v-btn v-btn-ghost" id="btn-continue-play">
+            Продолжить крушить
+          </button>
+          <button type="button" class="v-btn v-btn-secondary" id="btn-replay-level">
+            Реванш / Сброс (R)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

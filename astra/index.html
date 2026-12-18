@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Кибер-Осада 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2338eaff' d='M16 0 30 8v16L16 32 2 24V8Z'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2306162a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/",
+    "cannon-es": "./vendor/cannon-es.js"
+  }
+}
+</script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></symbol>
+  <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M2 8h4l2-3h8l2 3h4v12H2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="destroy" viewBox="0 0 24 24"><path d="M3 7 12 2l9 5-9 5zM3 7v10l9 5 9-5V7m-9 5v10M7 9l1 3-2 2 2 4m8-8-1 3 3 2-1 4"/></symbol>
+  <symbol id="reactor" viewBox="0 0 24 24"><path d="M3 7 12 2l9 5v10l-9 5-9-5z"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="shots" viewBox="0 0 24 24"><g transform="rotate(32 12 12)"><path d="M6 16V8q0-3 2-5 2 2 2 5v8zm8 0V8q0-3 2-5 2 2 2 5v8zM5 20h6m2 0h6M6 12h4m4 0h4"/></g></symbol>
+  <symbol id="stack" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="signal-line" viewBox="0 0 24 24"><path d="M1 13h5l4-10 4 18 4-12 2 4h3"/></symbol>
+  <symbol id="time" viewBox="0 0 24 24"><path d="M10 2h4m-2 0v3m6 2 2-2M5 9H2m2 4H1m4 4H3M7 7a8.5 8.5 0 1 1 0 13m5-7 4-4"/><circle cx="12" cy="13" r="1"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6Q4 18 12 22q8-4 8.5-11V5zM8 12l3 3 5-6"/></symbol>
+  <symbol id="robot" viewBox="0 0 24 24"><path d="M5 7h14l2 5-2 7H5l-2-7zm2 0L4 3m13 4 3-4M8 12l2 1m6-1-2 1m-4 3h4"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M14 2 4 14h7l-1 8 10-12h-7z"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 11h14M12 2v9"/></symbol>
+</svg>
+<main id="game">
+  <canvas id="scene" aria-label="Арена. Наведите прицел мышью и нажмите левую кнопку для выстрела."></canvas>
+  <div class="vignette"></div>
+  <header>
+    <h1><svg viewBox="0 0 50 50" aria-hidden="true">
+      <path fill="#22e4ff" d="M24 2 45 13v12l-6-4v-5L24 9 10 16v16l11 6v7L4 35V13zM45 29v6L26 46v-8l12-6v-7z"/>
+      <path fill="white" d="M24 13 35 19v6l-8-4v11l-3 2-4-2V21l-7 4v-6Z"/>
+    </svg><span>КИБЕР-ОСАДА <b>3D</b></span></h1>
+    <nav aria-label="Выбор уровня" id="levels"></nav>
+    <button id="stress" aria-pressed="false"><svg><use href="#stack"/></svg>Стресс-тест: 500 блоков</button>
+    <div class="tools">
+      <button id="sound" aria-label="Выключить звук" title="Выключить звук" aria-pressed="true"><svg><use href="#audio"/></svg></button>
+      <button id="view" aria-label="Вернуть ракурс" title="Вернуть ракурс"><svg><use href="#camera"/></svg></button>
+      <button id="restart" title="Сброс уровня (R)" aria-label="Сброс уровня"><svg><use href="#reset"/></svg><span>Сброс уровня</span><kbd>R</kbd></button>
+    </div>
+  </header>
+  <section class="stats panel" aria-label="Статистика">
+    <div class="stat"><svg><use href="#destroy"/></svg>Разрушение <strong id="damage">0%</strong></div>
+    <div id="progress"><div></div></div>
+    <div class="stat"><svg><use href="#reactor"/></svg><span id="core-label">Реакторы</span> <strong><span id="remaining">2</span><i> / </i><span id="total">2</span></strong></div>
+    <div class="stat"><svg><use href="#shots"/></svg>Выстрелы <strong id="shots-count">0</strong></div>
+    <button id="tactical" title="Тактическое замедление (Shift)" aria-label="Тактическое замедление">
+      <svg><use href="#time"/></svg><span id="time-label">Замедление</span><kbd id="recharge">Shift</kbd>
+    </button>
+  </section>
+  <aside id="telemetry" hidden>
+    <section class="panel monitor" aria-label="Телеметрия стресс-теста">
+      <h2><svg><use href="#signal-line"/></svg>ТЕЛЕМЕТРИЯ СТРЕСС-ТЕСТА</h2>
+      <div class="perf">
+        <span><strong id="fps">—</strong> FPS</span>
+        <span><b id="frametime">—</b> ms</span>
+      </div>
+      <canvas id="history" width="576" height="94" aria-label="История FPS"></canvas>
+      <div class="reading">Физические тела <b id="body-total">—</b></div>
+      <div class="reading sub">В движении <b id="awake">—</b></div>
+      <div class="reading sub">Спящие <b id="sleeping">—</b></div>
+      <div class="reading sub">Статичные <b id="static">—</b></div>
+      <div class="reading calls">Draw Calls <b id="calls">—</b></div>
+    </section>
+    <button id="volley"><svg><use href="#shots"/></svg>Залп ×10 (Краш-тест)<kbd>F</kbd></button>
+  </aside>
+  <aside id="duel" hidden>
+    <div class="panel battle">
+      <div class="stat"><svg><use href="#robot"/></svg>Страж-Турель <strong id="health"></strong></div>
+      <div class="meter"><div id="boss-bar"></div></div>
+      <div id="protection"><svg><use href="#shield"/></svg><span id="shield-status"></span></div>
+      <div class="stat"><svg><use href="#target"/></svg>Орудие <strong id="armor"></strong></div>
+      <div class="meter"><div id="gun-bar"></div></div>
+      <div class="rail" aria-label="Манёвр на рельсе">
+        <button id="left" aria-label="Манёвр влево" title="Влево (A или ←)">← <kbd>A</kbd></button>
+        <span>Манёвр</span>
+        <button id="right" aria-label="Манёвр вправо" title="Вправо (D или →)"><kbd>D</kbd> →</button>
+      </div>
+    </div>
+    <div id="signal" role="status"></div>
+  </aside>
+  <div id="pointer" hidden></div>
+  <div id="reticle"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="16"/><path d="M1 27h14m24 0h14M27 1v14m0 24v14"/><circle cx="27" cy="27" r="2.2" fill="#fff" stroke="none"/></svg></div>
+  <div id="notice" role="status"></div>
+  <section id="ammo" aria-label="Выбор снаряда"></section>
+  <section class="power panel">
+    <div class="stat"><svg><use href="#bolt"/></svg><label for="power">Мощность</label><strong id="amount">75%</strong></div>
+    <div class="slider">
+      <button id="minus" aria-label="Уменьшить мощность">−</button>
+      <input type="range" min="10" max="100" value="75" id="power" aria-label="Мощность выстрела">
+      <button id="plus" aria-label="Увеличить мощность">+</button>
+    </div>
+    <button id="fire"><svg><use href="#target"/></svg><span>Выстрел</span><kbd>Пробел</kbd></button>
+  </section>
+  <footer>
+    <span><svg><use href="#mouse"/><path fill="currentColor" d="M6 10V8q0-5 6-5v7Z"/></svg><b>ЛКМ</b> Выстрел</span>
+    <span><svg><use href="#mouse"/><path fill="currentColor" d="M18 10V8q0-5-6-5v7Z"/></svg><b>ПКМ</b> Вращение</span>
+    <span><svg><use href="#mouse"/><path stroke-width="3" d="M12 4v4"/></svg><b>Колесо</b> Зум</span>
+  </footer>
+  <dialog id="victory">
+    <div class="medal"><svg><use href="#target"/></svg></div>
+    <p id="result"></p><h2>Уровень пройден</h2>
+    <div id="summary"></div>
+    <button id="next">Следующий уровень</button>
+    <button id="replay">Сыграть ещё раз</button>
+  </dialog>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
